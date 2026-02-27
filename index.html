@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Skincare System with Prices & Order Tracking</title>
+
+<style>
+body{
+    font-family: 'Poppins', Arial, sans-serif;
+    margin:0;
+    padding:20px;
+    background: linear-gradient(135deg,#ff9a9e,#fad0c4,#fbc2eb,#a18cd1);
+    background-size: 400% 400%;
+    animation: gradientBG 12s ease infinite;
+}
+
+@keyframes gradientBG {
+    0%{background-position:0% 50%;}
+    50%{background-position:100% 50%;}
+    100%{background-position:0% 50%;}
+}
+
+.box{
+    background:white;
+    padding:30px;
+    max-width:900px;
+    margin:30px auto;
+    border-radius:20px;
+    box-shadow:0 15px 35px rgba(0,0,0,0.2);
+}
+
+h2{
+    text-align:center;
+    color:#d63384;
+}
+
+h3{
+    color:#6f42c1;
+}
+
+input, select{
+    width:85%;
+    padding:10px;
+    border-radius:10px;
+    border:2px solid #ff85a2;
+    margin:5px 0;
+}
+
+button{
+    padding:10px 20px;
+    margin:6px;
+    border:none;
+    border-radius:25px;
+    background: linear-gradient(135deg,#ff4d6d,#c77dff);
+    color:white;
+    font-weight:bold;
+    cursor:pointer;
+}
+
+button:hover{
+    transform:scale(1.05);
+}
+
+ul{
+    list-style:none;
+    padding:0;
+}
+
+li{
+    background:linear-gradient(135deg,#ffe5ec,#e0c3fc);
+    margin:8px 0;
+    padding:12px;
+    border-radius:12px;
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+}
+
+.hide{display:none;}
+
+#orderIDText{
+    text-align:center;
+    font-weight:bold;
+    color:green;
+}
+
+#trackResult{
+    text-align:center;
+    font-weight:bold;
+    color:#6f42c1;
+}
+</style>
+</head>
+
+<body>
+
+<!-- START PAGE -->
+<div class="box" id="startPage">
+<h2>Skincare Ordering System</h2>
+<button onclick="showRegister()">User Register</button>
+<button onclick="showLogin()">User Login</button>
+<button onclick="showAdminRegister()">Admin Register</button>
+<button onclick="showAdminLogin()">Admin Login</button>
+</div>
+
+<!-- USER REGISTER -->
+<div class="box hide" id="registerPage">
+<h2>User Registration</h2>
+<input id="regUser" placeholder="Username"><br>
+<input id="regPass" type="password" placeholder="Password"><br>
+<button onclick="saveUser()">Save</button>
+<button onclick="backStart()">Back</button>
+</div>
+
+<!-- USER LOGIN -->
+<div class="box hide" id="loginPage">
+<h2>User Login</h2>
+<input id="logUser" placeholder="Username"><br>
+<input id="logPass" type="password" placeholder="Password"><br>
+<button onclick="loginUser()">Login</button>
+<button onclick="backStart()">Back</button>
+</div>
+
+<!-- ADMIN REGISTER -->
+<div class="box hide" id="adminRegisterPage">
+<h2>Admin Registration</h2>
+<input id="adminRegUser" placeholder="Admin Username"><br>
+<input id="adminRegPass" type="password" placeholder="Admin Password"><br>
+<button onclick="saveAdmin()">Save Admin</button>
+<button onclick="backStart()">Back</button>
+</div>
+
+<!-- ADMIN LOGIN -->
+<div class="box hide" id="adminLoginPage">
+<h2>Admin Login</h2>
+<input id="adminUser" placeholder="Admin Username"><br>
+<input id="adminPass" type="password" placeholder="Admin Password"><br>
+<button onclick="loginAdmin()">Login</button>
+<button onclick="backStart()">Back</button>
+</div>
+
+<!-- USER PANEL -->
+<div class="box hide" id="productPage">
+<h2>User Panel - Products</h2>
+<ul id="productList"></ul>
+<button onclick="viewCart()">View Cart</button>
+<button onclick="showTracking()">Track Order</button>
+<button onclick="logout()">Logout</button>
+</div>
+
+<!-- CART -->
+<div class="box hide" id="cartPage">
+<h2>Cart</h2>
+<ul id="cartList"></ul>
+<button onclick="checkout()">Checkout</button>
+<button onclick="backProducts()">Back</button>
+</div>
+
+<!-- PAYMENT -->
+<div class="box hide" id="paymentPage">
+<h2>Payment Method</h2>
+<select id="paymentMethod">
+<option>Cash on Delivery</option>
+<option>GCash</option>
+<option>Credit Card</option>
+</select><br>
+<button onclick="placeOrder()">Place Order</button>
+<button onclick="backProducts()">Cancel</button>
+</div>
+
+<!-- ORDER SUCCESS -->
+<div class="box hide" id="orderPage">
+<h2>Order Placed!</h2>
+<p id="orderIDText"></p>
+<button onclick="backProducts()">Back to Products</button>
+</div>
+
+<!-- TRACK ORDER -->
+<div class="box hide" id="trackPage">
+<h2>Track Your Order</h2>
+<input id="trackID" placeholder="Enter Order ID">
+<button onclick="trackOrder()">Track</button>
+<p id="trackResult"></p>
+<button onclick="backProducts()">Back</button>
+</div>
+
+<!-- ADMIN PANEL -->
+<div class="box hide" id="adminPanel">
+<h2>ADMIN PANEL</h2>
+
+<h3>Products Database</h3>
+<ul id="adminProductList"></ul>
+<input id="newProduct" placeholder="New Product Name">
+<button onclick="addProduct()">Add Product</button>
+
+<h3>Orders Database</h3>
+<ul id="orderList"></ul>
+
+<button onclick="adminLogout()">Logout</button>
+</div>
+
+<script>
+// DATABASE
+let users=[], admins=[];
+let products=[
+    {name:"Face Wash", price:250},
+    {name:"Moisturizer", price:350},
+    {name:"Sunscreen", price:400},
+    {name:"Serum", price:550}
+];
+let orders=[];
+let cart=[];
+
+// NAVIGATION
+function hideAll(){
+    document.querySelectorAll(".box").forEach(b=>b.classList.add("hide"));
+}
+function backStart(){hideAll();startPage.classList.remove("hide");}
+function showRegister(){hideAll();registerPage.classList.remove("hide");}
+function showLogin(){hideAll();loginPage.classList.remove("hide");}
+function showAdminRegister(){hideAll();adminRegisterPage.classList.remove("hide");}
+function showAdminLogin(){hideAll();adminLoginPage.classList.remove("hide");}
+function showTracking(){hideAll();trackPage.classList.remove("hide");}
+
+// USER
+function saveUser(){
+    users.push({u:regUser.value,p:regPass.value});
+    alert("User Registered");
+    showLogin();
+}
+
+function loginUser(){
+    let f=users.find(x=>x.u==logUser.value && x.p==logPass.value);
+    if(f){
+        hideAll();
+        productPage.classList.remove("hide");
+        loadProducts();
+    } else alert("Wrong login");
+}
+
+// ADMIN
+function saveAdmin(){
+    admins.push({u:adminRegUser.value,p:adminRegPass.value});
+    alert("Admin Registered");
+    showAdminLogin();
+}
+
+function loginAdmin(){
+    let f=admins.find(x=>x.u==adminUser.value && x.p==adminPass.value);
+    if(f){
+        hideAll();
+        adminPanel.classList.remove("hide");
+        loadAdminProducts();
+        loadOrders();
+    } else alert("Wrong admin login");
+}
+
+// PRODUCTS
+function loadProducts(){
+    productList.innerHTML="";
+    products.forEach((p,i)=>{
+        productList.innerHTML+=`
+        <li>
+            ${p.name} - ₱${p.price}
+            <button onclick="addCart(${i})">Add</button>
+        </li>`;
+    });
+}
+
+function addCart(i){
+    cart.push(products[i]);
+    alert(products[i].name + " added to cart");
+}
+
+function viewCart(){
+    hideAll();
+    cartPage.classList.remove("hide");
+
+    let total=0;
+    cartList.innerHTML=cart.map(c=>{
+        total+=c.price;
+        return `<li>${c.name} - ₱${c.price}</li>`;
+    }).join("");
+
+    cartList.innerHTML+=`
+        <li style="background:#d8f3dc;font-weight:bold;">
+            Total: ₱${total}
+        </li>`;
+}
+
+function backProducts(){
+    hideAll();
+    productPage.classList.remove("hide");
+}
+
+function checkout(){
+    hideAll();
+    paymentPage.classList.remove("hide");
+}
+
+// ORDER
+function placeOrder(){
+    let id="ORD"+Math.floor(Math.random()*10000);
+    let total=cart.reduce((sum,item)=>sum+item.price,0);
+
+    orders.push({
+        id:id,
+        items:[...cart],
+        payment:paymentMethod.value,
+        status:"Pending",
+        total:total
+    });
+
+    cart=[];
+    hideAll();
+    orderPage.classList.remove("hide");
+
+    orderIDText.innerHTML=`
+        Order ID: <b>${id}</b><br>
+        Total Paid: ₱${total}
+    `;
+}
+
+function trackOrder(){
+    let id=trackID.value;
+    let o=orders.find(x=>x.id==id);
+
+    if(o){
+        trackResult.innerHTML=`
+            Status: ${o.status}<br>
+            Items: ${o.items.map(i=>i.name).join(", ")}<br>
+            Total: ₱${o.total}
+        `;
+    } else{
+        trackResult.innerHTML="Order not found!";
+    }
+}
+
+// ADMIN
+function loadAdminProducts(){
+    adminProductList.innerHTML="";
+    products.forEach((p,i)=>{
+        adminProductList.innerHTML+=`
+        <li>
+            ${p.name} - ₱${p.price}
+            <button onclick="deleteProduct(${i})">Delete</button>
+        </li>`;
+    });
+}
+
+function addProduct(){
+    let name=newProduct.value;
+    let price=prompt("Enter product price:");
+    if(name && price){
+        products.push({name:name, price:parseFloat(price)});
+        newProduct.value="";
+        loadAdminProducts();
+    }
+}
+
+function deleteProduct(i){
+    products.splice(i,1);
+    loadAdminProducts();
+}
+
+function loadOrders(){
+    orderList.innerHTML="";
+    orders.forEach((o,i)=>{
+        orderList.innerHTML+=`
+        <li>
+        ${o.id} - ₱${o.total}
+        <select onchange="updateStatus(${i}, this.value)">
+            <option ${o.status=="Pending"?"selected":""}>Pending</option>
+            <option ${o.status=="Shipped"?"selected":""}>Shipped</option>
+            <option ${o.status=="Delivered"?"selected":""}>Delivered</option>
+        </select>
+        </li>`;
+    });
+}
+
+function updateStatus(i,val){
+    orders[i].status=val;
+    alert("Status Updated");
+}
+
+function logout(){backStart();}
+function adminLogout(){backStart();}
+</script>
+
+</body>
+</html>
